@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f1624" />
+  <title>Napa Saturday Companion — Castello di Amorosa &amp; Nearby</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-crest" aria-hidden="true">🏰</span>
+        <div>
+          <h1>Napa Valley Saturday</h1>
+          <p class="subtitle">Itinerary &amp; Nearby Guide for Bhushan • Nov 28, 2026</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div id="trip-countdown" class="countdown-pill" aria-live="polite"></div>
+        <button id="btn-install-pwa" class="btn btn-gold btn-sm hidden" type="button">Install App</button>
+        <button id="btn-export" class="btn btn-secondary" type="button" title="Copy itinerary summary">Copy Itinerary</button>
+        <button id="btn-print" class="btn btn-secondary" type="button" title="Print itinerary">Print</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Anchor Reservation Hero -->
+    <section class="anchor-card" aria-labelledby="anchor-heading">
+      <div class="anchor-header">
+        <div>
+          <div class="badge-row">
+            <span class="badge badge-confirmed">Confirmed Reservation</span>
+            <span class="badge badge-order">Order #1237503</span>
+            <span class="badge badge-paid">Paid $166.96 • Balance $0.00</span>
+          </div>
+          <h2 id="anchor-heading">Castello di Amorosa — Diamond Tour &amp; Tasting (21+)</h2>
+          <p class="anchor-meta">
+            <strong>Saturday, November 28, 2026</strong> • <strong>12:40 PM – 2:40 PM</strong> (Arrive by <strong>12:25 PM</strong>) • <strong>2 Guests</strong>
+          </p>
+          <p class="anchor-address">
+            📍 4045 North St. Helena Highway, Calistoga, CA 94515 • ☎️ (707) 967-6272
+          </p>
+        </div>
+        <div class="anchor-cta">
+          <a class="btn btn-gold" href="https://www.google.com/maps/search/?api=1&query=Castello+di+Amorosa+4045+N+St+Helena+Hwy+Calistoga+CA+94515" target="_blank" rel="noopener noreferrer">
+            Open in Google Maps ↗
+          </a>
+          <button id="btn-toggle-prep" class="btn btn-outline" type="button" aria-expanded="false">
+            Visit Prep &amp; Rules
+          </button>
+        </div>
+      </div>
+
+      <div id="weather-strip" class="weather-strip" aria-live="polite">
+        Loading Saturday Napa weather forecast…
+      </div>
+
+      <div id="prep-drawer" class="prep-drawer hidden">
+        <div class="prep-grid">
+          <div>
+            <h3>Pre-Visit Checklist (Saved Locally)</h3>
+            <ul id="prep-checklist" class="checklist"></ul>
+          </div>
+          <div class="policy-box">
+            <h3>Key Visit Rules from Your Confirmation</h3>
+            <ul>
+              <li><strong>Arrival:</strong> Check in 15 min prior (12:25 PM) across the drawbridge. Guaranteed up to 20 min after check-in time.</li>
+              <li><strong>Age &amp; ID:</strong> All guests must be 21+ with valid government-issued photo ID for Diamond Tour &amp; Tasting.</li>
+              <li><strong>Not Permitted:</strong> Strollers, selfie sticks, and drones.</li>
+              <li><strong>Cancellation:</strong> Modify/cancel 24+ hrs prior for full refund. Within 24 hrs, non-refundable &amp; non-transferable.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Smart San Jose Departure Planner -->
+    <section class="departure-card" aria-labelledby="departure-heading">
+      <div class="departure-top">
+        <div>
+          <div class="badge-row">
+            <span class="badge badge-live" id="live-route-badge">Checking live map route…</span>
+            <span class="badge badge-sat" id="ideal-leave-detail">Sat Nov 28 Forecast: 1h 50m – 2h 40m</span>
+          </div>
+          <h2 id="departure-heading">Departure Planner from San Jose</h2>
+          <p class="departure-sub">Real-time OpenStreetMap/OSRM routing + Google Maps Bay Area Saturday corridor benchmarks</p>
+        </div>
+      </div>
+
+      <div class="ideal-leave-box" aria-live="polite">
+        <span class="ideal-label">Ideal Leave Time</span>
+        <strong id="ideal-leave-time" class="ideal-time">--:-- AM</strong>
+        <span id="ideal-leave-detail" class="ideal-detail">Calculating route…</span>
+      </div>
+
+      <div class="departure-controls">
+        <div class="dep-field dep-origin-field">
+          <label for="origin-address">Start Address</label>
+          <div class="input-inline">
+            <input id="origin-address" type="text" value="345 Kiely Blvd, San Jose, CA 95129" />
+            <button id="btn-use-gps" class="btn btn-outline btn-sm" type="button" title="Use phone GPS as start point">📍 GPS</button>
+            <button id="btn-refresh-route" class="btn btn-secondary btn-sm" type="button">Refresh Live Map</button>
+          </div>
+        </div>
+        <div class="dep-field">
+          <label for="target-mode">Arrive For</label>
+          <select id="target-mode">
+            <option value="first-stop">First Itinerary Stop (Auto)</option>
+            <option value="castello-direct">Direct to Castello Check-In (12:25 PM)</option>
+          </select>
+        </div>
+        <div class="dep-field">
+          <label for="buffer-mode">Traffic &amp; Buffer</label>
+          <select id="buffer-mode">
+            <option value="sat-safe">Recommended Sat Safe (+35m vs live / upper Sat window)</option>
+            <option value="moderate">Moderate Traffic (+20m buffer)</option>
+            <option value="baseline">Live Route Baseline (+10m parking buffer)</option>
+          </select>
+        </div>
+        <div class="dep-actions">
+          <button id="btn-sync-departure" class="btn btn-primary btn-sm" type="button">Sync Leave Time to Itinerary</button>
+          <a id="btn-gmaps-from-home" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open Live Route in Google Maps ↗</a>
+        </div>
+        <!-- New actual leave time UI -->
+        <div class="dep-field">
+          <label for="actual-leave-time">Actual leave time (optional)</label>
+          <input id="actual-leave-time" type="time" />
+          <button id="suggest-stops" class="btn btn-secondary btn-sm" type="button">Suggest Quick Stops</button>
+        </div>
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+    </section>
+    <section class="departure-card" aria-labelledby="departure-heading">
+      <div class="departure-top">
+        <div>
+          <div class="badge-row">
+            <span class="badge badge-live" id="live-route-badge">Checking live map route…</span>
+            <span class="badge badge-sat">Sat Nov 28 Forecast: 1h 50m – 2h 40m</span>
+          </div>
+          <h2 id="departure-heading">Departure Planner from San Jose</h2>
+          <p class="departure-sub">Real-time OpenStreetMap/OSRM routing + Google Maps Bay Area Saturday corridor benchmarks</p>
+        </div>
+
+        <div class="ideal-leave-box" aria-live="polite">
+          <span class="ideal-label">Ideal Leave Time</span>
+          <strong id="ideal-leave-time" class="ideal-time">--:-- AM</strong>
+          <span id="ideal-leave-detail" class="ideal-detail">Calculating route…</span>
+        </div>
+      </div>
+
+      <div class="departure-controls">
+        <div class="dep-field dep-origin-field">
+          <label for="origin-address">Start Address</label>
+          <div class="input-inline">
+            <input id="origin-address" type="text" value="345 Kiely Blvd, San Jose, CA 95129" />
+            <button id="btn-use-gps" class="btn btn-outline btn-sm" type="button" title="Use phone GPS as start point">📍 GPS</button>
+            <button id="btn-refresh-route" class="btn btn-secondary btn-sm" type="button">Refresh Live Map</button>
+          </div>
+        </div>
+
+        <div class="dep-field">
+          <label for="target-mode">Arrive For</label>
+          <select id="target-mode">
+            <option value="first-stop">First Itinerary Stop (Auto)</option>
+            <option value="castello-direct">Direct to Castello Check-In (12:25 PM)</option>
+          </select>
+        </div>
+
+        <div class="dep-field">
+          <label for="buffer-mode">Traffic &amp; Buffer</label>
+          <select id="buffer-mode">
+            <option value="sat-safe">Recommended Sat Safe (+35m vs live / upper Sat window)</option>
+            <option value="moderate">Moderate Traffic (+20m buffer)</option>
+            <option value="baseline">Live Route Baseline (+10m parking buffer)</option>
+          </select>
+        </div>
+
+        <div class="dep-actions">
+          <button id="btn-sync-departure" class="btn btn-primary btn-sm" type="button">Sync Leave Time to Itinerary</button>
+          <a id="btn-gmaps-from-home" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open Live Route in Google Maps ↗</a>
+        </div>
+      </div>
+
+      <div id="route-options-grid" class="route-options-grid"></div>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <div class="workspace">
+      <!-- Left Column: Itinerary Timeline -->
+      <section class="panel itinerary-panel" aria-labelledby="itinerary-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="itinerary-heading">Saturday Itinerary</h2>
+            <p class="panel-sub">Click times or notes to customize. Changes auto-save in your browser.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-add-custom" class="btn btn-primary btn-sm" type="button">+ Custom Stop</button>
+            <button id="btn-reset-plan" class="btn btn-ghost btn-sm" type="button">Reset Default</button>
+          </div>
+        </div>
+
+        <div id="itinerary-alert" class="itinerary-alert hidden" role="status"></div>
+        <ol id="itinerary-list" class="timeline"></ol>
+      </section>
+
+      <!-- Right Column: Nearby Explorer & Corridor Map -->
+      <section class="panel explorer-panel" aria-labelledby="explorer-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="explorer-heading">Nearby Places &amp; Restaurants</h2>
+            <p class="panel-sub">Distances &amp; drive times measured from Castello di Amorosa</p>
+          </div>
+          <button id="btn-toggle-map" class="btn btn-outline btn-sm" type="button" aria-pressed="true">Hide Map</button>
+        </div>
+
+        <!-- Interactive Valley Corridor Map -->
+        <div id="corridor-map-wrap" class="map-wrap">
+          <div class="map-legend">
+            <span><i class="dot dot-castle"></i> Castello (Anchor)</span>
+            <span><i class="dot dot-food"></i> Dining / Bakery</span>
+            <span><i class="dot dot-winery"></i> Winery</span>
+            <span><i class="dot dot-activity"></i> Sight / Spa</span>
+            <span class="map-hint">Click any pin to inspect</span>
+          </div>
+          <div id="corridor-map" class="corridor-map" role="region" aria-label="Interactive Napa Valley Highway 29 Corridor Map"></div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+          <div class="search-row">
+            <input id="search-input" type="search" placeholder="Search places, pasta, burgers, gondola, spa..." aria-label="Search nearby places" />
+            <select id="area-filter" aria-label="Filter by area">
+                <option value="all">All Areas (Calistoga &amp; St. Helena)</option>
+                <option value="Calistoga">Calistoga (North • 5–9 min)</option>
+                <option value="St. Helena">St. Helena (South • 6–12 min)</option>
+                <option value="Downtown Napa">Downtown Napa (East • ~30 min from home)</option>
+              <option value="all">All Areas (Calistoga &amp; St. Helena)</option>
+              <option value="Calistoga">Calistoga (North • 5–9 min)</option>
+              <option value="St. Helena">St. Helena (South • 6–12 min)</option>
+            </select>
+          </div>
+          <div class="chip-row" role="tablist" aria-label="Category filter">
+            <button class="chip active" data-category="all" type="button">All (<span id="count-all">0</span>)</button>
+            <button class="chip" data-category="restaurant" type="button">🍽️ Restaurants &amp; Cafés</button>
+            <button class="chip" data-category="winery" type="button">🍷 Wineries</button>
+            <button class="chip" data-category="activity" type="button">🌿 Sights &amp; Spas</button>
+          </div>
+        </div>
+
+        <!-- Live Web Search (Overpass OSM) -->
+        <div class="live-search-box">
+          <div class="live-search-head">
+            <strong>🌐 Live Web Query Around Castello (OpenStreetMap)</strong>
+            <span class="live-search-sub">Pulls live places, hours &amp; websites within ~5 mi</span>
+          </div>
+          <div class="live-search-row">
+            <input id="live-search-query" type="search" placeholder="Optional keyword (e.g. pizza, coffee, cabernet)..." aria-label="Live OSM keyword" />
+            <select id="live-search-type" aria-label="Live search type">
+              <option value="restaurant">Restaurants &amp; Cafés</option>
+              <option value="winery">Wineries</option>
+              <option value="sights">Sights &amp; Parks</option>
+              <option value="all">Everything Nearby</option>
+            </select>
+            <button id="btn-live-search" class="btn btn-primary btn-sm" type="button">Query Live Web</button>
+            <button id="btn-clear-live" class="btn btn-ghost btn-sm hidden" type="button">Clear</button>
+          </div>
+          <div id="live-places-status" class="live-places-status hidden" aria-live="polite"></div>
+          <div id="live-places-results" class="places-grid live-places-results hidden"></div>
+        </div>
+
+        <!-- Places Grid -->
+        <div id="places-grid" class="places-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add to Itinerary / Custom Stop Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Stop to Itinerary</h3>
+        <button id="modal-close" class="btn-icon" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <form id="stop-form">
+        <input type="hidden" id="stop-place-id" />
+        <div class="form-group">
+          <label for="stop-title">Place / Activity Name</label>
+          <input id="stop-title" type="text" required placeholder="e.g., Gott's Roadside" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="stop-time">Time (24h)</label>
+            <input id="stop-time" type="time" required value="15:00" />
+          </div>
+          <div class="form-group">
+            <label for="stop-category">Category</label>
+            <select id="stop-category">
+              <option value="restaurant">Restaurant / Café</option>
+              <option value="winery">Winery</option>
+              <option value="activity">Sight / Spa</option>
+              <option value="logistics">Drive / Check-in</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="stop-address">Address or Area (optional)</label>
+          <input id="stop-address" type="text" placeholder="933 Main St, St. Helena, CA" />
+        </div>
+        <div class="form-group">
+          <label for="stop-notes">Notes (optional)</label>
+          <textarea id="stop-notes" rows="2" placeholder="Reservation under Bhushan, what to order, parking tips..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add to Saturday Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
