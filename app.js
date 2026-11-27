@@ -41,6 +41,13 @@
   const btnSyncDeparture = document.getElementById('btn-sync-departure');
   const btnGmapsFromHome = document.getElementById('btn-gmaps-from-home');
   const routeOptionsGridEl = document.getElementById('route-options-grid');
+  const actualLeaveTimeInput = document.getElementById('actual-leave-time');
+  const btnLeaveNow = document.getElementById('btn-leave-now');
+  const btnAdaptPlan = document.getElementById('btn-adapt-plan');
+  const adaptiveSummaryEl = document.getElementById('adaptive-summary');
+  const adaptiveSuggestionsEl = document.getElementById('adaptive-suggestions');
+  const hotelBannerEl = document.getElementById('hotel-banner');
+  const liveSearchTitleEl = document.getElementById('live-search-title');
   const liveSearchQueryInput = document.getElementById('live-search-query');
   const liveSearchTypeSelect = document.getElementById('live-search-type');
   const btnLiveSearch = document.getElementById('btn-live-search');
@@ -403,6 +410,7 @@
             restaurant: 'Dining',
             winery: 'Winery',
             activity: 'Sight / Spa',
+            hotel: 'Hotel Stay',
             logistics: 'Check-In'
           }[stop.category] || 'Stop');
 
@@ -511,7 +519,13 @@
 
     const pinsSvg = DATA.places.map(p => {
       const visible = visibleIds.has(p.id);
-      const color = p.category === 'restaurant' ? '#c2591b' : p.category === 'winery' ? '#6e2234' : '#38614c';
+      const color = p.category === 'restaurant'
+        ? '#c2591b'
+        : p.category === 'winery'
+          ? '#6e2234'
+          : p.category === 'hotel'
+            ? '#2563eb'
+            : '#38614c';
       const isSelected = selectedPlaceId === p.id;
       return `
         <g class="map-pin ${isSelected ? 'selected' : ''}" data-id="${p.id}" style="opacity: ${visible ? 1 : 0.2}">
@@ -539,7 +553,8 @@
 
         <!-- Town labels -->
         <text x="24" y="28" fill="#655b53" font-size="11" font-weight="700" font-family="Inter, sans-serif">CALISTOGA (NORTH)</text>
-        <text x="322" y="248" fill="#655b53" font-size="11" font-weight="700" font-family="Inter, sans-serif">ST. HELENA (SOUTH)</text>
+        <text x="260" y="248" fill="#655b53" font-size="10" font-weight="700" font-family="Inter, sans-serif">ST. HELENA</text>
+        <text x="352" y="252" fill="#1e40af" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">DOWNTOWN NAPA</text>
 
         <!-- Highway 29 -->
         <path d="M 35 72 C 135 98, 220 135, 420 232" fill="none" stroke="#c8beab" stroke-width="6" stroke-linecap="round" />
@@ -579,11 +594,14 @@
 
   function renderPlaces() {
     countAllEl.textContent = DATA.places.length;
+    if (hotelBannerEl) {
+      hotelBannerEl.classList.toggle('hidden', activeCategory !== 'hotel');
+    }
     const places = getFilteredPlaces();
     placesGridEl.innerHTML = '';
 
     if (!places.length) {
-      placesGridEl.innerHTML = `<p style="color: var(--ink-muted); font-size: 0.9rem;">No matching places found. Try clearing filters or search.</p>`;
+      placesGridEl.innerHTML = `<p style="color: var(--ink-muted); font-size: 0.9rem;">No matching places found. Try switching Area to "All Areas" or clearing search.</p>`;
       return;
     }
 
@@ -593,15 +611,17 @@
       card.dataset.placeId = p.id;
 
       const inItinerary = itinerary.some(s => s.placeId === p.id);
+      const isHotel = p.category === 'hotel';
+      const hotelBookingUrl = `https://www.google.com/travel/hotels?q=${encodeURIComponent(p.name + ' Napa CA')}&dates=2026-11-28,2026-11-29&adults=2`;
 
       card.innerHTML = `
         <div>
           <div class="place-top">
             <span class="cat-tag cat-${p.category}">${p.area} • ${p.price}</span>
-            <span class="place-drive">🚗 ${p.driveMinutes} min (${p.distanceMiles} mi)</span>
+            <span class="place-drive">${isHotel ? '<span class="rate-pill">Under $400</span>' : `🚗 ${p.driveMinutes} min (${p.distanceMiles} mi)`}</span>
           </div>
           <h3>${p.name}</h3>
-          <p class="place-sub">${p.subCategory} • Best for: ${p.bestTiming}</p>
+          <p class="place-sub">${p.subCategory} • ${isHotel ? `${p.driveMinutes} min from Castle` : `Best for: ${p.bestTiming}`}</p>
           <p class="place-desc">${p.description}</p>
           <div class="place-tip">
             <strong>Tip:</strong> ${p.tip}<br />
@@ -610,11 +630,12 @@
         </div>
         <div class="place-actions">
           <button class="btn btn-primary btn-sm add-place-btn" type="button">
-            ${inItinerary ? '+ Add Again' : '+ Add to Plan'}
+            ${inItinerary ? '+ Add Again' : (isHotel ? '+ Add Stay' : '+ Add to Plan')}
           </button>
-          <a class="btn btn-secondary btn-sm" href="${mapsDirectionsFromCastle(p.address)}" target="_blank" rel="noopener noreferrer">
-            Route ↗
-          </a>
+          ${isHotel
+            ? `<a class="btn btn-gold btn-sm" href="${hotelBookingUrl}" target="_blank" rel="noopener noreferrer">Check Rates ↗</a>`
+            : `<a class="btn btn-secondary btn-sm" href="${mapsDirectionsFromCastle(p.address)}" target="_blank" rel="noopener noreferrer">Route ↗</a>`
+          }
         </div>
       `;
 
@@ -720,9 +741,199 @@
 
   areaFilter.addEventListener('change', () => {
     activeArea = areaFilter.value;
+    if (liveSearchTitleEl) {
+      const scopeLabel = activeArea === 'all' ? 'Castello & Valley' : activeArea;
+      liveSearchTitleEl.textContent = `🌐 Live Web Query Around ${scopeLabel} (OpenStreetMap)`;
+    }
     renderMap();
     renderPlaces();
   });
+
+  // Adaptive Actual Leave Time & Quick Breakfast Auto-Adjuster
+  function getLiveDirectDriveToCastello() {
+    const base = liveRouteState.baseMinutes || 128;
+    const mode = bufferModeSelect.value;
+    if (mode === 'sat-safe') return Math.max(base + 18, 138);
+    if (mode === 'moderate') return base + 12;
+    return base;
+  }
+
+  function runAdaptivePlanner(showFeedback = false) {
+    if (!actualLeaveTimeInput || !adaptiveSummaryEl || !adaptiveSuggestionsEl) return;
+    const actualHHMM = actualLeaveTimeInput.value;
+    if (!actualHHMM) {
+      showToast('Pick your actual leave time first.');
+      return;
+    }
+    localStorage.setItem('napa_sat_actual_leave_v1', actualHHMM);
+
+    const leaveMins = timeToMinutes(actualHHMM);
+    const checkInMins = timeToMinutes(RES.arriveByTime); // 12:25 PM = 745
+    const directDriveMins = getLiveDirectDriveToCastello();
+    const directArriveMins = leaveMins + directDriveMins;
+    const slackMins = checkInMins - directArriveMins;
+
+    adaptiveSummaryEl.classList.remove('hidden', 'is-tight', 'is-late');
+
+    if (slackMins < 0) {
+      adaptiveSummaryEl.classList.add('is-late');
+      adaptiveSummaryEl.innerHTML = `
+        <div>
+          <strong>⚠️ Tight Schedule:</strong> Leaving at <strong>${formatTime12h(actualHHMM)}</strong> (~${formatDuration(directDriveMins)} drive) puts direct arrival at <strong>${formatTime12h(minutesToHHMM(directArriveMins))}</strong> (${Math.abs(slackMins)} min after 12:25 PM check-in). Skip sit-down breakfast and head straight to Castello!
+        </div>
+        <button id="btn-auto-direct" class="btn btn-primary btn-sm" type="button">Auto-Clear Morning Stops</button>
+      `;
+      adaptiveSuggestionsEl.classList.add('hidden');
+      adaptiveSuggestionsEl.innerHTML = '';
+      document.getElementById('btn-auto-direct')?.addEventListener('click', () => autoAdjustItinerary(actualHHMM, null));
+      if (showFeedback) showToast('Schedule is tight — recommend driving direct to Castello.');
+      return;
+    }
+
+    if (slackMins < 15) {
+      adaptiveSummaryEl.classList.add('is-tight');
+      adaptiveSummaryEl.innerHTML = `
+        <div>
+          <strong>⏱️ Minimal Slack (${slackMins} min):</strong> Leaving at <strong>${formatTime12h(actualHHMM)}</strong> gets you to Castello at <strong>${formatTime12h(minutesToHHMM(directArriveMins))}</strong>. Only enough time for a super quick drive-thru coffee before 12:25 PM check-in.
+        </div>
+        <button id="btn-auto-direct" class="btn btn-primary btn-sm" type="button">Sync Direct Leave</button>
+      `;
+      adaptiveSuggestionsEl.classList.add('hidden');
+      adaptiveSuggestionsEl.innerHTML = '';
+      document.getElementById('btn-auto-direct')?.addEventListener('click', () => autoAdjustItinerary(actualHHMM, null));
+      if (showFeedback) showToast(`Direct ETA ${formatTime12h(minutesToHHMM(directArriveMins))} — minimal slack.`);
+      return;
+    }
+
+    const scale = directDriveMins / 128;
+    const scored = (DATA.enRouteBreakfast || []).map(stop => {
+      const driveToStop = Math.round(stop.minsFromSJ * scale);
+      const driveAfterStop = Math.round(stop.minsToCastello * scale);
+      const totalExtra = stop.stopDurationMins + stop.detourMins;
+      const arriveStopMins = leaveMins + driveToStop;
+      const departStopMins = arriveStopMins + stop.stopDurationMins;
+      const arriveCastelloMins = departStopMins + driveAfterStop;
+      const bufferLeft = checkInMins - arriveCastelloMins;
+      return {
+        ...stop,
+        arriveStopMins,
+        departStopMins,
+        arriveCastelloMins,
+        bufferLeft,
+        fits: bufferLeft >= 0 && totalExtra <= slackMins + 8
+      };
+    });
+
+    const fitting = scored.filter(s => s.fits).sort((a, b) => b.bufferLeft - a.bufferLeft);
+    const displayStops = fitting.length ? fitting.slice(0, 4) : scored.sort((a, b) => b.bufferLeft - a.bufferLeft).slice(0, 2);
+
+    adaptiveSummaryEl.innerHTML = `
+      <div>
+        <strong>✅ ${slackMins} min spare before 12:25 PM check-in!</strong> Leaving at <strong>${formatTime12h(actualHHMM)}</strong> (direct ETA <strong>${formatTime12h(minutesToHHMM(directArriveMins))}</strong>). Here are quick breakfast stops that fit your timing:
+      </div>
+      <button id="btn-auto-direct" class="btn btn-outline btn-sm" type="button">Just Sync ${formatTime12h(actualHHMM)} Departure</button>
+    `;
+    document.getElementById('btn-auto-direct')?.addEventListener('click', () => autoAdjustItinerary(actualHHMM, null));
+
+    adaptiveSuggestionsEl.classList.remove('hidden');
+    adaptiveSuggestionsEl.innerHTML = '';
+
+    displayStops.forEach((s, idx) => {
+      const card = document.createElement('div');
+      card.className = `bk-card${idx === 0 ? ' is-best' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="bk-meta">${idx === 0 ? '⭐ Best Fit • ' : ''}${s.area} • ${s.price} • ~${s.stopDurationMins}m stop</div>
+          <h4>${s.name}</h4>
+          <p class="bk-vibe">${s.vibe}</p>
+        </div>
+        <div>
+          <div class="bk-timing">
+            Arrive ${formatTime12h(minutesToHHMM(s.arriveStopMins))} → Reach Castle ${formatTime12h(minutesToHHMM(s.arriveCastelloMins))} (${s.bufferLeft >= 0 ? `${s.bufferLeft}m early` : `${Math.abs(s.bufferLeft)}m tight`})
+          </div>
+          <div class="bk-actions" style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm btn-pick-bk" type="button">+ Add &amp; Adjust Plan</button>
+            <a class="btn btn-secondary btn-sm" href="${mapsSearchUrl(`${s.name} ${s.address}`)}" target="_blank" rel="noopener noreferrer">Map ↗</a>
+          </div>
+        </div>
+      `;
+      card.querySelector('.btn-pick-bk').addEventListener('click', () => autoAdjustItinerary(actualHHMM, s));
+      adaptiveSuggestionsEl.appendChild(card);
+    });
+
+    if (showFeedback) showToast(`Found ${displayStops.length} breakfast stops for a ${formatTime12h(actualHHMM)} departure!`);
+  }
+
+  function autoAdjustItinerary(actualHHMM, breakfastStop) {
+    const originAddr = originAddressInput.value.trim() || DATA.homeOrigin.address;
+    const checkInMins = timeToMinutes(RES.arriveByTime);
+    const leaveMins = timeToMinutes(actualHHMM);
+
+    // Keep confirmed anchor, 12:25 check-in, and all post-castello stops; clear conflicting pre-castle optional stops
+    itinerary = itinerary.filter(s => {
+      if (s.locked || s.id === 'stop-3') return true;
+      if (s.id === 'departure-home' || s.id === 'adaptive-breakfast') return false;
+      const m = timeToMinutes(s.time);
+      if (m < checkInMins) {
+        // Keep only if user has plenty of time and didn't replace with a new breakfast stop
+        return !breakfastStop && m >= leaveMins + 95;
+      }
+      return true;
+    });
+
+    itinerary.push({
+      id: 'departure-home',
+      time: actualHHMM,
+      title: `Depart Home (Actual Leave Time)`,
+      category: 'logistics',
+      address: originAddr,
+      notes: breakfastStop
+        ? `Auto-adjusted for ${breakfastStop.name} en route before 12:25 PM Castello check-in.`
+        : `Auto-adjusted direct drive to Castello di Amorosa check-in (12:25 PM).`,
+      placeId: null,
+      locked: false,
+      done: false
+    });
+
+    if (breakfastStop) {
+      itinerary.push({
+        id: 'adaptive-breakfast',
+        time: minutesToHHMM(breakfastStop.arriveStopMins),
+        title: `Quick Breakfast: ${breakfastStop.name}`,
+        category: 'restaurant',
+        address: breakfastStop.address,
+        notes: `${breakfastStop.vibe} (~${breakfastStop.stopDurationMins} min stop → arrive at Castello ~${formatTime12h(minutesToHHMM(breakfastStop.arriveCastelloMins))}).`,
+        placeId: null,
+        locked: false,
+        done: false
+      });
+    }
+
+    renderItinerary();
+    renderPlaces();
+    showToast(breakfastStop
+      ? `Adjusted itinerary for ${formatTime12h(actualHHMM)} leave + ${breakfastStop.name}!`
+      : `Adjusted itinerary for ${formatTime12h(actualHHMM)} direct departure!`
+    );
+  }
+
+  if (btnLeaveNow && actualLeaveTimeInput) {
+    btnLeaveNow.addEventListener('click', () => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      actualLeaveTimeInput.value = `${hh}:${mm}`;
+      runAdaptivePlanner(true);
+    });
+  }
+  if (btnAdaptPlan) {
+    btnAdaptPlan.addEventListener('click', () => runAdaptivePlanner(true));
+  }
+  if (actualLeaveTimeInput) {
+    const savedLeave = localStorage.getItem('napa_sat_actual_leave_v1');
+    if (savedLeave) actualLeaveTimeInput.value = savedLeave;
+    actualLeaveTimeInput.addEventListener('change', () => runAdaptivePlanner(false));
+  }
 
   chipBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -740,7 +951,10 @@
   });
 
   targetModeSelect.addEventListener('change', () => refreshLiveRoute(false));
-  bufferModeSelect.addEventListener('change', updateDepartureUI);
+  bufferModeSelect.addEventListener('change', () => {
+    updateDepartureUI();
+    runAdaptivePlanner(false);
+  });
 
   btnSyncDeparture.addEventListener('click', () => {
     const originAddr = originAddressInput.value.trim() || DATA.homeOrigin.address;
@@ -864,18 +1078,30 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function getLiveSearchCenter() {
+    if (activeArea !== 'all' && DATA.areaCenters[activeArea]) {
+      return { ...DATA.areaCenters[activeArea], label: activeArea };
+    }
+    return { lat: RES.lat, lng: RES.lng, label: 'Castello di Amorosa' };
+  }
+
   function buildOverpassQuery(type) {
-    const c = `${RES.lat},${RES.lng}`;
+    const center = getLiveSearchCenter();
+    const c = `${center.lat},${center.lng}`;
+    const radius = activeArea === 'Downtown Napa' ? 4500 : 8000;
     if (type === 'restaurant') {
-      return `[out:json][timeout:15];(node["amenity"~"restaurant|cafe|fast_food|bakery"](around:8000,${c});way["amenity"~"restaurant|cafe"](around:8000,${c}););out center 40;`;
+      return `[out:json][timeout:15];(node["amenity"~"restaurant|cafe|fast_food|bakery"](around:${radius},${c});way["amenity"~"restaurant|cafe"](around:${radius},${c}););out center 40;`;
+    }
+    if (type === 'hotel') {
+      return `[out:json][timeout:15];(node["tourism"~"hotel|motel|guest_house|bed_and_breakfast"](around:${radius},${c});way["tourism"~"hotel|motel|guest_house"](around:${radius},${c}););out center 40;`;
     }
     if (type === 'winery') {
-      return `[out:json][timeout:15];(node["craft"="winery"](around:8000,${c});way["craft"="winery"](around:8000,${c});node["shop"="wine"](around:8000,${c}););out center 40;`;
+      return `[out:json][timeout:15];(node["craft"="winery"](around:${radius},${c});way["craft"="winery"](around:${radius},${c});node["shop"="wine"](around:${radius},${c}););out center 40;`;
     }
     if (type === 'sights') {
-      return `[out:json][timeout:15];(node["tourism"~"attraction|viewpoint|museum|gallery"](around:8000,${c});node["leisure"~"park|spa"](around:8000,${c});way["leisure"="park"](around:8000,${c}););out center 40;`;
+      return `[out:json][timeout:15];(node["tourism"~"attraction|viewpoint|museum|gallery"](around:${radius},${c});node["leisure"~"park|spa"](around:${radius},${c});way["leisure"="park"](around:${radius},${c}););out center 40;`;
     }
-    return `[out:json][timeout:15];(node["amenity"~"restaurant|cafe"](around:7000,${c});node["craft"="winery"](around:7000,${c});way["craft"="winery"](around:7000,${c});node["tourism"~"attraction|viewpoint"](around:7000,${c}););out center 50;`;
+    return `[out:json][timeout:15];(node["amenity"~"restaurant|cafe"](around:${radius},${c});node["tourism"~"hotel|attraction|viewpoint"](around:${radius},${c});node["craft"="winery"](around:${radius},${c}););out center 50;`;
   }
 
   async function runLiveNearbySearch() {
@@ -915,9 +1141,11 @@
         const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
         const city = tags['addr:city'] || 'Napa Valley';
         const fullAddr = [street, city, 'CA'].filter(Boolean).join(', ');
-        const category = tags.craft === 'winery' || tags.shop === 'wine'
-          ? 'winery'
-          : (tags.tourism || tags.leisure ? 'activity' : 'restaurant');
+        const category = (tags.tourism === 'hotel' || tags.tourism === 'motel' || tags.tourism === 'guest_house' || tags.tourism === 'bed_and_breakfast')
+          ? 'hotel'
+          : (tags.craft === 'winery' || tags.shop === 'wine'
+            ? 'winery'
+            : (tags.tourism || tags.leisure ? 'activity' : 'restaurant'));
 
         items.push({
           id: `osm-${el.id}`,
@@ -1013,7 +1241,7 @@
     btnInstallPwa.classList.add('hidden');
   });
 
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
@@ -1023,6 +1251,7 @@
   renderItinerary();
   renderMap();
   renderPlaces();
+  runAdaptivePlanner(false);
   refreshLiveRoute(false);
   fetchNapaWeather();
 })();

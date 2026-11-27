@@ -619,6 +619,7 @@ h1, h2, h3 {
 .cat-restaurant { background: #fdf0e6; color: #9a4511; }
 .cat-winery { background: var(--wine-soft); color: var(--wine); }
 .cat-activity { background: var(--sage-soft); color: var(--sage); }
+.cat-hotel { background: #e8effa; color: #1e40af; }
 .cat-logistics { background: #eef0f4; color: #475569; }
 
 .stop-controls {
@@ -714,6 +715,7 @@ h1, h2, h3 {
 .dot-food { background: #c2591b; }
 .dot-winery { background: #6e2234; }
 .dot-activity { background: #38614c; }
+.dot-hotel { background: #2563eb; }
 
 .corridor-map {
   width: 100%;
@@ -1046,6 +1048,178 @@ h1, h2, h3 {
 .place-card.is-live-result {
   background: #fdfefd;
   border-color: #b7d2c2;
+}
+
+/* Adaptive Actual Leave Time & Quick Breakfast Panel */
+.adaptive-box {
+  background: linear-gradient(135deg, #fdfaf2 0%, #f6efe0 100%);
+  border: 1px solid #e2cfa4;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.adaptive-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.adaptive-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.adaptive-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adaptive-controls input[type="time"] {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 6px 10px;
+  border: 1px solid #d5bc83;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--wine-dark);
+}
+
+.adaptive-summary {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.adaptive-summary.is-tight {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.adaptive-summary.is-late {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #7f1d1d;
+}
+
+.adaptive-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 10px;
+}
+
+.bk-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bk-card.is-best {
+  border-color: #c3933b;
+  box-shadow: 0 2px 10px rgba(195, 147, 59, 0.14);
+}
+
+.bk-card h4 {
+  margin: 4px 0 2px;
+  font-size: 0.94rem;
+  font-family: 'Inter', sans-serif;
+}
+
+.bk-meta {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.bk-vibe {
+  font-size: 0.78rem;
+  color: var(--ink);
+  margin: 0;
+}
+
+.bk-timing {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--sage);
+  background: var(--sage-soft);
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+.bk-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.bk-actions .btn-primary {
+  flex: 1;
+}
+
+/* Hotels Tab Banner & Chip */
+.chip-hotel {
+  border-color: #bfdbfe;
+  color: #1e40af;
+  background: #eff6ff;
+}
+
+.chip-hotel.active {
+  background: #1e40af;
+  color: #fff;
+  border-color: #1e40af;
+}
+
+.hotel-banner {
+  background: linear-gradient(135deg, #eff6ff 0%, #e0ebff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hotel-banner strong {
+  color: #1e3a8a;
+  font-size: 0.88rem;
+}
+
+.hotel-banner p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #3b5284;
+}
+
+.rate-pill {
+  display: inline-block;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .hidden {
